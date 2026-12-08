@@ -19,7 +19,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\OrderRefactoring\OrderRefactoring.csproj" />
+    <ProjectReference Include="..\OrderRefactoring-updated\OrderRefactoring.csproj" />
   </ItemGroup>
 
 </Project>
