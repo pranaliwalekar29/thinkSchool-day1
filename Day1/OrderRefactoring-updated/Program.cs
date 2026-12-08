@@ -8,6 +8,12 @@ builder.Services.AddProblemDetails();
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseInMemoryDatabase("OrderRefactoring"));
 builder.Services.AddScoped<IOrderRepository, OrderRepository>();
+builder.Services.AddSingleton<IDiscountRule, SaveTenDiscountRule>();
+builder.Services.AddSingleton<IDiscountRule, SaveTwentyDiscountRule>();
+// Shipping rules are checked in registration order: Free first. No match falls back to the default in OrderService.
+builder.Services.AddSingleton<IShippingRule, FreeShippingRule>();
+builder.Services.AddSingleton<IShippingRule, ExpressShippingRule>();
+builder.Services.AddSingleton<IShippingRule, OvernightShippingRule>();
 builder.Services.AddScoped<IOrderService, OrderService>();
 
 var app = builder.Build();

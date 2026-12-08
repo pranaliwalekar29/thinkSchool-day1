@@ -4,14 +4,8 @@ using Microsoft.Extensions.Logging;
 public class OrderService : IOrderService
 {
     private const decimal TaxRate = 0.0825m;
-    private const decimal SaveTenDiscountRate = 0.10m;
-    private const decimal SaveTwentyDiscountRate = 0.20m;
-    private const decimal SaveTwentyMinimumSubtotal = 500m;
     private const decimal TaxDiscountMinimumSubtotal = 100m;
-    private const decimal FreeShippingMinimumSubtotal = 200m;
-    private const decimal StandardShippingCost = 5.99m;
-    private const decimal ExpressShippingCost = 14.99m;
-    private const decimal OvernightShippingCost = 24.99m;
+    private const decimal DefaultShippingCost = 5.99m;
     private const int MaximumOrderProductCount = 50;
     private const int MinimumProductQuantity = 1;
     private const int MaximumProductQuantity = 100;
@@ -19,13 +13,19 @@ public class OrderService : IOrderService
     private const int MinimumCustomerNameLength = 2;
     private const int MinimumCustomerPhoneLength = 7;
     private readonly IOrderRepository _orderRepository;
+    private readonly IEnumerable<IDiscountRule> _discountRules;
+    private readonly IEnumerable<IShippingRule> _shippingRules;
     private readonly ILogger<OrderService> _logger;
 
     public OrderService(
         IOrderRepository orderRepository,
+        IEnumerable<IDiscountRule> discountRules,
+        IEnumerable<IShippingRule> shippingRules,
         ILogger<OrderService> logger)
     {
         _orderRepository = orderRepository;
+        _discountRules = discountRules;
+        _shippingRules = shippingRules;
         _logger = logger;
     }
 
@@ -183,15 +183,17 @@ public class OrderService : IOrderService
         return CreateOrderResult.Success(response);
     }
 
-    private static decimal CalculateDiscount(string? discountCode, decimal subtotal)
+    private decimal CalculateDiscount(string? discountCode, decimal subtotal)
     {
-        return discountCode?.Trim().ToUpperInvariant() switch
+        foreach (var rule in _discountRules)
         {
-            "SAVE10" => subtotal * SaveTenDiscountRate,
-            "SAVE20" when subtotal >= SaveTwentyMinimumSubtotal =>
-                subtotal * SaveTwentyDiscountRate,
-            _ => 0m
-        };
+            if (rule.TryCalculate(discountCode, subtotal, out var discount))
+            {
+                return discount;
+            }
+        }
+
+        return 0m;
     }
 
     private static string? ValidateCustomer(CustomerDetails customer)
@@ -286,22 +288,19 @@ public class OrderService : IOrderService
         return null;
     }
 
-    private static decimal CalculateShipping(
+    private decimal CalculateShipping(
         string? shippingMethod,
         decimal subtotal,
         string? discountCode)
     {
-        if (subtotal >= FreeShippingMinimumSubtotal ||
-            string.Equals(discountCode?.Trim(), "FREESHIP", StringComparison.OrdinalIgnoreCase))
+        foreach (var rule in _shippingRules)
         {
-            return 0m;
+            if (rule.TryCalculate(shippingMethod, subtotal, discountCode, out var cost))
+            {
+                return cost;
+            }
         }
 
-        return shippingMethod?.Trim().ToLowerInvariant() switch
-        {
-            "express" => ExpressShippingCost,
-            "overnight" => OvernightShippingCost,
-            _ => StandardShippingCost
-        };
+        return DefaultShippingCost;
     }
 }
