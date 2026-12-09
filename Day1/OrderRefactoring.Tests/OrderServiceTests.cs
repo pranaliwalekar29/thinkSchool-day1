@@ -107,6 +107,78 @@ public class OrderServiceTests
         Assert.Equal(5.99m, unknownShippingResult.Response.Shipping);
     }
 
+
+    // Test: validation rejects orders with negative quantity
+    [Fact]
+    public async Task CreateOrderAsync_RejectsNegativeQuantity()
+    {
+        var repository = new FakeOrderRepository(
+            new Product { Id = 1, Name = "Mouse", Price = 10m, Stock = 5 });
+        var service = CreateService(repository);
+
+        var result = await service.CreateOrderAsync(CreateRequest(-1), CancellationToken.None);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("Quantity must be at least 1.", result.Error);
+        Assert.Null(repository.SavedOrder);
+    }
+
+    // Test: SAVE20 gives no discount at a subtotal of 499
+    [Fact]
+    public async Task CreateOrderAsync_SaveTwenty_GivesNoDiscountJustBelow500()
+    {
+        var result = await PlaceOrderAsync(price: 4.99m, quantity: 100, discountCode: "SAVE20");
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(499.00m, result.Response!.Subtotal);
+        Assert.Equal(0m, result.Response.Discount);
+    }
+
+    // Test: SAVE20 gives 20 percent at a subtotal of exactly 500
+    [Fact]
+    public async Task CreateOrderAsync_SaveTwenty_GivesTwentyPercentAtExactly500()
+    {
+        var result = await PlaceOrderAsync(price: 5m, quantity: 100, discountCode: "SAVE20");
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(500m, result.Response!.Subtotal);
+        Assert.Equal(100m, result.Response.Discount);
+    }
+
+    // Test: shipping costs 5.99 at a subtotal of 199.99
+    [Fact]
+    public async Task CreateOrderAsync_ChargesShippingJustBelow200()
+    {
+        var result = await PlaceOrderAsync(price: 199.99m, quantity: 1);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(199.99m, result.Response!.Subtotal);
+        Assert.Equal(5.99m, result.Response.Shipping);
+    }
+
+    // Test: shipping is free at a subtotal of exactly 200
+    [Fact]
+    public async Task CreateOrderAsync_ShippingIsFreeAtExactly200()
+    {
+        var result = await PlaceOrderAsync(price: 200m, quantity: 1);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(200m, result.Response!.Subtotal);
+        Assert.Equal(0m, result.Response.Shipping);
+    }
+
+    private static Task<CreateOrderResult> PlaceOrderAsync(
+        decimal price, int quantity, string? discountCode = null)
+    {
+        var repository = new FakeOrderRepository(
+            new Product { Id = 1, Name = "Mouse", Price = price, Stock = quantity });
+        var request = CreateRequest(quantity);
+        request.DiscountCode = discountCode;
+
+        return CreateService(repository).CreateOrderAsync(request, CancellationToken.None);
+    }
+
+
     // Registers the pricing rules in the same order as Program.cs, so the test
     // checks the real DI resolution order.
     private static OrderService CreateService(IOrderRepository repository)
