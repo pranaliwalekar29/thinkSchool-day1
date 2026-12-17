@@ -1,5 +1,6 @@
-console.log("Hello, PRANALI!!");
+function greet(name: string): string {
+  return `Hello, ${name}!!`;
+}
 
-//what surprises me is that the code nodejs allwoed direct execution of typescript code without any compilation or transpilation step. 
-// This is possible because Node.js can run TypeScript directly using tools like ts-node . 
-//typecscript dosent need a project setup to execute this simple code.
+const userName: string = "PRANALI";
+console.log(greet(userName));
