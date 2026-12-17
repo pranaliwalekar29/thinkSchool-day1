@@ -1,7 +1,6 @@
-This folder contains the original AI-generated implementation of the Order API before refactoring.
+This folder contains the original AI-generated Order API, before refactoring.
 
-The implementation was intentionally generated with poor coding practices and architectural issues as part of the refactoring exercise.
+The code was generated with deliberately poor practices for the refactoring exercise and has not been changed since.
 
-The identified code smells and planned improvements are documented in the- refactor.md file
-
-the prompt for this buggy code is in thee - "initial_prompt.md" file
+- The prompt used to generate it is in `../initial_prompt.md`.
+- The code smells and their fixes are documented in `../REFACTOR_NOTES.md`.
