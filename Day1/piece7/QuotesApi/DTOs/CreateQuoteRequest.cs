@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace QuotesApi.DTOs;
 
+// Body for POST /api/quotes.
 public class CreateQuoteRequest
 {
     [Required(ErrorMessage = "Author is required.")]

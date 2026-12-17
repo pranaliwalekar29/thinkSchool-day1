@@ -4,6 +4,7 @@ using QuotesApi.Models;
 
 namespace QuotesApi.Repositories;
 
+// EF Core version of the quote repository.
 public class QuoteRepository(
     QuotesDbContext db,
     ILogger<QuoteRepository> logger) : IQuoteRepository

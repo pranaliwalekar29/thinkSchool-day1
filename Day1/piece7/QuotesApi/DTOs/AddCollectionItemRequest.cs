@@ -1,4 +1,4 @@
 namespace QuotesApi.DTOs;
 
-/// <summary>The quote to add to a collection.</summary>
+// Body for POST /api/collections/{id}/items. Nullable so a missing value can be detected.
 public sealed record AddCollectionItemRequest(int? QuoteId);

@@ -2,6 +2,7 @@ using QuotesApi.Models;
 
 namespace QuotesApi.Repositories;
 
+// Saves and loads quotes.
 public interface IQuoteRepository
 {
     Task<List<Quote>> GetQuotesAsync(

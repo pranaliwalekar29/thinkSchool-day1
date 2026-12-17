@@ -1,11 +1,11 @@
 namespace QuotesApi.DTOs;
 
-/// <summary>A collection and the quotes it contains.</summary>
+// What the API returns for a collection.
 public sealed record CollectionResponse(
     int Id,
     string Name,
     int OwnerId,
     IReadOnlyList<CollectionItemResponse> Items);
 
-/// <summary>A quote's membership in a collection.</summary>
+// One item inside the returned collection.
 public sealed record CollectionItemResponse(int QuoteId, DateTimeOffset AddedAt);

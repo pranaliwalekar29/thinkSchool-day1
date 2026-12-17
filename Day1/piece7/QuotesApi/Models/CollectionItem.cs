@@ -1,7 +1,9 @@
 namespace QuotesApi.Models;
 
-public sealed class CollectionItem
+// Value object: immutable, and a record so two items with the same values are equal.
+public sealed record CollectionItem
 {
+    // Internal: only the Collection aggregate creates items.
     internal CollectionItem(int quoteId, DateTimeOffset addedAt)
     {
         QuoteId = quoteId;

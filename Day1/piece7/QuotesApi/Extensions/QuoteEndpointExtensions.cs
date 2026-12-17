@@ -5,6 +5,7 @@ using QuotesApi.Repositories;
 
 namespace QuotesApi.Extensions;
 
+// HTTP endpoints for quotes (list, get, create, delete).
 public static class QuoteEndpointExtensions
 {
     public static WebApplication MapQuoteEndpoints(this WebApplication app)

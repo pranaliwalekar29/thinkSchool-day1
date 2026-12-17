@@ -5,6 +5,7 @@ using QuotesApi.Services;
 
 namespace QuotesApi.Extensions;
 
+// Setup code: database, repositories, services, migrations.
 public static class InfrastructureExtensions
 {
     public static IServiceCollection AddInfrastructure(
@@ -13,6 +14,7 @@ public static class InfrastructureExtensions
     {
         var connectionString = configuration.GetConnectionString("DefaultConnection");
 
+        // SQLite database from appsettings.json.
         services.AddDbContext<QuotesDbContext>(options =>
             options.UseSqlite(connectionString));
 
@@ -23,6 +25,7 @@ public static class InfrastructureExtensions
         return services;
     }
 
+    // Creates or updates the database tables on startup.
     public static async Task ApplyMigrationsAsync(
     this WebApplication app)
     {

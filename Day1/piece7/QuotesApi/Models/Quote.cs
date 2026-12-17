@@ -1,5 +1,6 @@
 namespace QuotesApi.Models;
 
+// A single quote (author and text).
 public class Quote
 {
     public int Id { get; set; }

@@ -2,8 +2,11 @@ using QuotesApi.Models;
 
 namespace QuotesApi.Services;
 
+// The use cases the collection endpoints can call.
 public interface ICollectionService
 {
+    Task<Collection?> GetAsync(int collectionId, CancellationToken cancellationToken);
+
     Task<CollectionResult> CreateAsync(
         string? name, int ownerId, CancellationToken cancellationToken);
 
@@ -14,10 +17,10 @@ public interface ICollectionService
         int collectionId, int quoteId, CancellationToken cancellationToken);
 }
 
+// What went wrong; the endpoint turns each one into an HTTP status code.
 public enum CollectionError
 {
-    InvalidName,
-    InvalidQuoteId,
+    InvalidInput,
     CollectionNotFound,
     QuoteNotFound,
     ItemNotFound,
@@ -25,6 +28,7 @@ public enum CollectionError
     ConcurrencyConflict
 }
 
+// Either a collection (success) or an error with a message.
 public sealed record CollectionResult(
     Collection? Collection,
     CollectionError? Error,

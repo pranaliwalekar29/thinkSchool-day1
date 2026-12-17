@@ -5,33 +5,30 @@ using QuotesApi.Repositories;
 
 namespace QuotesApi.Services;
 
+// Loads the aggregate, asks it to change, saves it, and reports errors as results.
 public class CollectionService(
     ICollectionRepository collections,
     IQuoteRepository quotes,
     ILogger<CollectionService> logger) : ICollectionService
 {
+    // SQLite error code for a duplicate primary key.
     private const int SqlitePrimaryKeyConstraint = 1555;
+
+    public Task<Collection?> GetAsync(int collectionId, CancellationToken cancellationToken) =>
+        collections.GetByIdAsync(collectionId, cancellationToken);
 
     public async Task<CollectionResult> CreateAsync(
         string? name, int ownerId, CancellationToken cancellationToken)
     {
-        if (name is null)
-        {
-            return CollectionResult.Failure(
-                CollectionError.InvalidName,
-                "Name must contain between 3 and 80 characters after trimming.");
-        }
-
         Collection collection;
         try
         {
+            // The constructor checks the name and owner rules.
             collection = new Collection(name, ownerId);
         }
-        catch (ArgumentException)
+        catch (ArgumentException exception)
         {
-            return CollectionResult.Failure(
-                CollectionError.InvalidName,
-                "Name must contain between 3 and 80 characters after trimming.");
+            return CollectionResult.Failure(CollectionError.InvalidInput, exception.Message);
         }
 
         await collections.AddAsync(collection, cancellationToken);
@@ -42,12 +39,6 @@ public class CollectionService(
     public async Task<CollectionResult> AddItemAsync(
         int collectionId, int quoteId, CancellationToken cancellationToken)
     {
-        if (quoteId <= 0)
-        {
-            return CollectionResult.Failure(
-                CollectionError.InvalidQuoteId, "Quote ID must be positive.");
-        }
-
         var collection = await collections.GetByIdAsync(collectionId, cancellationToken);
         if (collection is null)
         {
@@ -55,6 +46,7 @@ public class CollectionService(
                 CollectionError.CollectionNotFound, "Collection not found.");
         }
 
+        // Only quotes that exist can be added.
         var quote = await quotes.GetByIdAsync(quoteId, cancellationToken);
         if (quote is null)
         {
@@ -64,6 +56,7 @@ public class CollectionService(
 
         try
         {
+            // The aggregate checks "no duplicates" and "max 50 items".
             collection.AddItem(quoteId);
         }
         catch (InvalidOperationException exception)
@@ -85,12 +78,6 @@ public class CollectionService(
     public async Task<CollectionResult> RemoveItemAsync(
         int collectionId, int quoteId, CancellationToken cancellationToken)
     {
-        if (quoteId <= 0)
-        {
-            return CollectionResult.Failure(
-                CollectionError.InvalidQuoteId, "Quote ID must be positive.");
-        }
-
         var collection = await collections.GetByIdAsync(collectionId, cancellationToken);
         if (collection is null)
         {
@@ -119,6 +106,7 @@ public class CollectionService(
         return CollectionResult.Success(collection);
     }
 
+    // Saves; if another request changed the same collection first, returns a conflict.
     private async Task<CollectionResult?> SaveChangesAsync(
         Collection collection, CancellationToken cancellationToken)
     {
@@ -129,6 +117,7 @@ public class CollectionService(
         }
         catch (DbUpdateConcurrencyException exception)
         {
+            // The Version number changed since we loaded the collection.
             logger.LogWarning(
                 exception, "Concurrent change to collection {CollectionId}", collection.Id);
             return CollectionResult.Failure(
@@ -139,6 +128,7 @@ public class CollectionService(
             exception.InnerException is SqliteException { SqliteExtendedErrorCode: SqlitePrimaryKeyConstraint } &&
             exception.Entries.Any(entry => entry.Entity is CollectionItem))
         {
+            // Two requests added the same quote at the same moment; the database key stopped the second.
             logger.LogWarning(
                 exception, "Concurrent duplicate item in collection {CollectionId}", collection.Id);
             return CollectionResult.Failure(
